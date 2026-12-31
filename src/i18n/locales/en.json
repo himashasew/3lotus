@@ -150,5 +150,6 @@
   "Mark {{name}}'s salary as unpaid and remove the Finance expense?": "Mark {{name}}'s salary as unpaid and remove the Finance expense?",
   "Record EPF (Rs. {{epf}}) and ETF (Rs. {{etf}}) remittance for {{month}} in Finance?": "Record EPF (Rs. {{epf}}) and ETF (Rs. {{etf}}) remittance for {{month}} in Finance?",
   "Add {{cats}} categories and up to {{items}} starter items? Existing names are skipped.": "Add {{cats}} categories and up to {{items}} starter items? Existing names are skipped.",
-  "Done: {{cats}} categories and {{items}} items added.": "Done: {{cats}} categories and {{items}} items added."
+  "Done: {{cats}} categories and {{items}} items added.": "Done: {{cats}} categories and {{items}} items added.",
+  "Run supabase/migration-004-invoice-payments.sql in Supabase first.": "Run supabase/migration-004-invoice-payments.sql in Supabase first."
 }

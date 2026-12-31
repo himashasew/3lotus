@@ -1,10 +1,11 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useUI } from '../context/UIContext';
 import { useTranslation } from 'react-i18next';
-import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, db } from '../services/data';
+import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, callFn, db } from '../services/data';
 import { money, today } from '../lib/payroll';
 import { printElementById, downloadElementAsPdf, formatDate } from '../lib/documents';
 import { useCompany } from '../lib/useCompany';
+import { useAuth } from '../context/AuthContext';
 import InvoiceDocument, { invoiceTotals, isMealInvoice } from '../components/InvoiceDocument';
 import {
   blockStart, blockEnd, nextPeriod, monthPresets, buildRows, blankRow, rowAmounts, periodLabel, addDaysIso,
@@ -26,6 +27,7 @@ export default function Invoices() {
   const { toast, confirm } = useUI();
   const { t } = useTranslation();
   const { company } = useCompany();
+  const { hasAccess } = useAuth();
   const [invoices, setInvoices] = useState([]);
   const [clients, setClients] = useState([]);
   const [search, setSearch] = useState('');
@@ -216,19 +218,27 @@ export default function Invoices() {
     try {
       const { total } = invoiceTotals(payFor);
       const paidAmount = Math.round(((Number(payFor.paidAmount) || 0) + amount) * 100) / 100;
-      await addDoc(collection(db, 'finance'), {
-        type: 'income', category: 'Invoice payment', description: `Payment for ${payFor.number}`, amount,
-        date: payForm.date, method: payForm.method, reference: payForm.reference || payFor.number, party: payFor.clientName,
-        source: 'invoice', sourceId: payFor.id, createdAt: new Date().toISOString(),
-      });
-      await updateDoc(doc(db, 'invoices', payFor.id), {
-        paidAmount, status: paidAmount >= total ? 'paid' : 'partial', paymentDate: payForm.date,
-      });
+      if (hasAccess('MANAGER')) {
+        await addDoc(collection(db, 'finance'), {
+          type: 'income', category: 'Invoice payment', description: `Payment for ${payFor.number}`, amount,
+          date: payForm.date, method: payForm.method, reference: payForm.reference || payFor.number, party: payFor.clientName,
+          source: 'invoice', sourceId: payFor.id, createdAt: new Date().toISOString(),
+        });
+        await updateDoc(doc(db, 'invoices', payFor.id), {
+          paidAmount, status: paidAmount >= total ? 'paid' : 'partial', paymentDate: payForm.date,
+        });
+      } else {
+        // Sales cannot write to Finance directly; the database function does both steps together
+        await callFn('record_invoice_payment', {
+          invoice_id: payFor.id, amount, paid_on: payForm.date, method: payForm.method, reference: payForm.reference,
+        });
+      }
       setPayFor(null);
       toast.success(t('Payment recorded and added to Finance as income.'));
       await load();
     } catch (err) {
-      toast.error(err.message);
+      // PGRST202 = the function is not in the database yet
+      toast.error(err.code === 'PGRST202' ? t('Run supabase/migration-004-invoice-payments.sql in Supabase first.') : err.message);
     }
     setBusy(false);
   };

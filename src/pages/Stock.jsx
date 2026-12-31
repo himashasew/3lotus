@@ -129,6 +129,16 @@ export default function Stock() {
     setSeeding(false);
   };
 
+  // The activity log is a courtesy: it must never stop a stock entry from being saved
+  // (an error here used to leave the form open, so a second Save counted the stock twice).
+  const logActivity = async (title, message) => {
+    try {
+      await addDoc(collection(db, 'notifications'), { title, message, timestamp: serverTimestamp(), read: false });
+    } catch (err) {
+      console.error('Activity log failed:', err);
+    }
+  };
+
   // --- Unified Stock Entry ---
   const openUnifiedEntry = () => {
     setUForm({
@@ -187,12 +197,7 @@ export default function Stock() {
       prod = { id: docRef.id, ...prodData };
       
       // Admin Alert for new item
-      await addDoc(collection(db, 'notifications'), {
-        title: 'New Item Added',
-        message: `${nameStr} was added to the inventory by ${userProfile?.displayName || 'User'}.`,
-        timestamp: serverTimestamp(),
-        read: false
-      });
+      await logActivity('New Item Added', `${nameStr} was added to the inventory by ${userProfile?.displayName || 'User'}.`);
     }
 
     // 2. Process Transaction
@@ -220,12 +225,7 @@ export default function Stock() {
     await addDoc(collection(db, 'stock_transactions'), txData);
     await updateDoc(doc(db, 'products', prod.id), { quantity: newBalance, hadStock: true });
 
-    await addDoc(collection(db, 'notifications'), {
-      title: `Stock ${uForm.txType}`,
-      message: `${uForm.txType} ${txData.displayRecord} of ${prod.name}.`,
-      timestamp: serverTimestamp(),
-      read: false
-    });
+    await logActivity(`Stock ${uForm.txType}`, `${uForm.txType} ${txData.displayRecord} of ${prod.name}.`);
 
     setModalType(null);
     loadProducts();

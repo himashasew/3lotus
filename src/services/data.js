@@ -78,8 +78,16 @@ export async function getDoc(ref) {
   return { id: ref.id, exists: () => Boolean(found), data: () => found?.data() };
 }
 
+// Tables a role may add to but not read back (kitchen staff write the admin-only activity log).
+// Asking for the new row there makes the database reject the whole insert.
+const ADD_ONLY = ['notifications'];
+
 export async function addDoc(col, fields) {
   if (col.name === USERS) throw new Error('Create users through the admin API');
+  if (ADD_ONLY.includes(col.name)) {
+    fail(await supabase.from(col.name).insert({ data: fields }));
+    return { id: null };
+  }
   const res = await supabase.from(col.name).insert({ data: fields }).select('id').single();
   fail(res);
   return { id: res.data.id };
@@ -114,6 +122,13 @@ export async function deleteDoc(ref) {
     return;
   }
   fail(await supabase.from(ref.name).delete().eq('id', ref.id));
+}
+
+// Calls a database function (for actions a role may not perform on the tables directly).
+export async function callFn(name, args = {}) {
+  const res = await supabase.rpc(name, args);
+  fail(res);
+  return res.data;
 }
 
 // Polls instead of a live socket — plenty for the notification bell.

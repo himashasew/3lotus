@@ -498,5 +498,6 @@
   "Done: {{cats}} categories and {{items}} items added.": "නිමයි: ප්‍රවර්ග {{cats}} ක් සහ අයිතම {{items}} ක් එකතු කරන ලදී.",
   "Could not load starter items:": "ආරම්භක අයිතම පූරණය කළ නොහැකි විය:",
   "This entry was created automatically from Payroll. Undo it there instead.": "මෙම සටහන වැටුප් වලින් ස්වයංක්‍රීයව සාදන ලදී. එය අහෝසි කරන්න වැටුප් පිටුවෙන්.",
-  "This entry was created automatically from an invoice. Undo it there instead.": "මෙම සටහන ඉන්වොයිසියකින් ස්වයංක්‍රීයව සාදන ලදී. එය අහෝසි කරන්න ඉන්වොයිස් පිටුවෙන්."
+  "This entry was created automatically from an invoice. Undo it there instead.": "මෙම සටහන ඉන්වොයිසියකින් ස්වයංක්‍රීයව සාදන ලදී. එය අහෝසි කරන්න ඉන්වොයිස් පිටුවෙන්.",
+  "Run supabase/migration-004-invoice-payments.sql in Supabase first.": "පළමුව Supabase හි supabase/migration-004-invoice-payments.sql ධාවනය කරන්න."
 }
